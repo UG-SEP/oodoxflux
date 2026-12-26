@@ -10,7 +10,7 @@ const day = (n) => new Date(Date.now() + 5.5 * 3_600_000 + n * 86_400_000).toISO
 const plus = (date, n) => new Date(Date.parse(date) + n * 86_400_000).toISOString().slice(0, 10);
 
 // ---------- Who may ----------
-const routes = [["GET", "/api/rates"], ["POST", "/api/rates"], ["DELETE", "/api/rates/1"], ["POST", "/api/rates/1/stop"], ["PUT", "/api/districts/1"], ["GET", "/api/pay"], ["POST", "/api/pay"], ["POST", "/api/pay/1/paid"], ["POST", "/api/loans"], ["POST", "/api/loans/1/pay"], ["POST", "/api/claims"], ["POST", "/api/claims/1/move"]];
+const routes = [["GET", "/api/rates"], ["POST", "/api/rates"], ["DELETE", "/api/rates/1"], ["POST", "/api/rates/1/stop"], ["PUT", "/api/districts/1"], ["GET", "/api/pay"], ["POST", "/api/pay"], ["POST", "/api/pay/1/paid"], ["POST", "/api/loans"], ["POST", "/api/loans/1/pay"], ["POST", "/api/claims"], ["POST", "/api/claims/1/move"], ["DELETE", "/api/loans/1"], ["DELETE", "/api/claims/1"]];
 const refused = await Promise.all(routes.flatMap(([method, path]) => [undefined, operatorCookie, ""].map(async (as) => (await send(method, path, method === "GET" ? undefined : {}, as)).status)));
 check("only the owner may open or change any of this", refused.every((status, i) => status === (i % 3 === 2 ? 401 : 403)), refused);
 
@@ -121,13 +121,21 @@ const afterLatePay = (await board()).loans.find((l) => l.id === oldLoan.data.id)
 check("paying an old EMI late does not erase missed EMIs", afterLatePay?.dueOn === "2026-02-05" && afterLatePay?.late === true, afterLatePay);
 check("an EMI on the 31st is refused, and so is a loan that ends before it starts", (await post("/api/loans", { machineId, lender: "Test bank", principal: 1000, emi: 100, firstOn: "2027-01-31", lastOn: "2028-01-10" })).status === 400 && (await post("/api/loans", { machineId, lender: "Test bank", principal: 1000, emi: 100, firstOn: "2027-01-10", lastOn: "2026-01-10" })).status === 400);
 
+const wrong = await post("/api/loans", { machineId, lender: "Typed wrong", principal: 1000, emi: 100, firstOn: first10, lastOn });
+const drop = (path) => send("DELETE", path, undefined, owner);
+check("a loan typed by mistake can be removed", (await drop(`/api/loans/${wrong.data.id}`)).status === 200 && !(await board()).loans.some((l) => l.id === wrong.data.id) && (await drop(`/api/loans/${wrong.data.id}`)).status === 404);
+check("a loan with a paid EMI stays", code(await drop(`/api/loans/${added.data.id}`)) === "LOAN_USED" && !(await mineLoan()).untouched);
+
 // ---------- Subsidies ----------
 const claim = await post("/api/claims", { machineId, scheme: "Test scheme", percent: 40, cost: 2800000 });
 const claimed = async () => (await board()).claims.find((c) => c.id === claim.data.id);
 check("a subsidy is 40% of the cost", (await claimed()).amount === "1120000.00" && (await claimed()).status === "draft");
 const move = (to, amount) => post(`/api/claims/${claim.data.id}/move`, { to, amount });
 check("a step cannot be skipped", code(await move("approved")) === "CLAIM_MOVED" && code(await move("received", 5)) === "CLAIM_MOVED");
+const draft = await post("/api/claims", { machineId, scheme: "Typed wrong", percent: 40, cost: 1000 });
+check("a draft claim can be removed", (await drop(`/api/claims/${draft.data.id}`)).status === 200 && !(await board()).claims.some((c) => c.id === draft.data.id));
 const steps = [await move("submitted"), await move("approved"), await move("received"), await move("received", 1100000)];
 check("submitted, approved, received with its amount", steps.map((r) => r.status).join() === "200,200,400,200" && (await claimed()).received === "1100000.00" && (await claimed()).receivedOn === day(0), await claimed());
+check("a claim that was sent cannot be removed", code(await drop(`/api/claims/${claim.data.id}`)) === "CLAIM_MOVED");
 check("a finished claim does not move again", code(await move("rejected")) === "CLAIM_MOVED");
 await finish();

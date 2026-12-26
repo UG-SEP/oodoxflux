@@ -60,7 +60,7 @@ export async function payBoard(db: Db, chosen: PayRange | null): Promise<PayBoar
     // Everything still to be paid, then the latest ones.
     payouts: await rows<Payout>(
       db,
-      sql`SELECT p.id, u.full_name AS name, p.period_start::text AS "from", p.period_end::text AS "to", p.hours::float8 AS hours, p.amount::text, to_json(p.paid_at) #>> '{}' AS "paidAt"
+      sql`SELECT p.id, p.operator_id AS "operatorId", u.full_name AS name, p.period_start::text AS "from", p.period_end::text AS "to", p.hours::float8 AS hours, p.amount::text, to_json(p.paid_at) #>> '{}' AS "paidAt"
           FROM operator_payout p JOIN app_user u ON u.id = p.operator_id
           WHERE p.paid_at IS NULL OR p.id IN (SELECT id FROM operator_payout WHERE paid_at IS NOT NULL ORDER BY paid_at DESC, id DESC LIMIT 10)
           ORDER BY p.paid_at DESC NULLS FIRST, u.full_name`,

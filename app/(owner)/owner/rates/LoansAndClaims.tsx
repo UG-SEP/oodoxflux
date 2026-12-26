@@ -29,7 +29,7 @@ export function LoansAndClaims({ board }: { board: RatesBoard }) {
     <>
       <Part title={t("rates.loans")} help={t("rates.loansHelp")} add={t("rates.newLoan")} form={(close) => <NewLoan board={board} close={close} />}>
         {board.loans.length > 0 && (
-          <Paged rows={board.loans}>{(page) => (
+          <Paged rows={board.loans} size={6}>{(page) => (
             <table className="data">
               <thead><tr><th>{t("rates.machine")}</th><th>{t("rates.loanHead")}</th><th>{t("home.state")}</th><th className="num">EMI</th><th><span className="sr-only">{t("replan.action")}</span></th></tr></thead>
               <tbody>{page.map((loan) => <LoanLine key={loan.id} loan={loan} />)}</tbody>
@@ -39,7 +39,7 @@ export function LoansAndClaims({ board }: { board: RatesBoard }) {
       </Part>
       <Part title={t("rates.claims")} help={t("rates.claimsHelp")} add={t("rates.newClaim")} form={(close) => <NewClaim board={board} close={close} />}>
         {board.claims.length > 0 && (
-          <Paged rows={board.claims}>{(page) => (
+          <Paged rows={board.claims} size={6}>{(page) => (
             <table className="data">
               <thead><tr><th>{t("rates.machine")}</th><th>{t("rates.scheme")}</th><th>{t("home.state")}</th><th className="num">{t("bill.amount")}</th><th><span className="sr-only">{t("replan.action")}</span></th></tr></thead>
               <tbody>{page.map((claim) => <ClaimLine key={`${claim.id}-${claim.status}`} claim={claim} />)}</tbody>
@@ -73,6 +73,7 @@ function LoanLine({ loan }: { loan: Loan }) {
       <td className="num end font-semibold">{rupees(loan.emi)}</td>
       <td className="num">
         {loan.dueOn && <button type="button" className={rowButton} disabled={busy} onClick={() => window.confirm(t("rates.sure", { amount: rupees(loan.emi), name: loan.lender })) && void run(() => call(`/api/loans/${loan.id}/pay`, { body: { dueOn: loan.dueOn } }))}>{busy ? t("auth.wait") : t("rates.markPaid")}</button>}
+        {loan.untouched && <button type="button" className={`${rowButton} text-danger! hover:bg-danger-50 ml-2`} disabled={busy} onClick={() => window.confirm(t("rates.removeLoanSure", { lender: loan.lender })) && void run(() => call(`/api/loans/${loan.id}`, { method: "DELETE" }))}>{t("rates.remove")}</button>}
         <Problem text={problem} />
       </td>
     </tr>
@@ -84,6 +85,8 @@ function ClaimLine({ claim }: { claim: Claim }) {
   const { busy, problem, run, errorOf } = useAction(KEY);
   const [receiving, setReceiving] = useState(false);
   const move = (to: string, amount?: FormDataEntryValue | null) => void run(() => call(`/api/claims/${claim.id}/move`, { body: { to, amount } }), () => setReceiving(false));
+  // A step cannot be taken back, so each one asks first.
+  const sure = (to: "submitted" | "approved" | "rejected") => window.confirm(t("rates.sureMove", { machine: claim.machine, state: t(`rates.claim.${to}`) })) && move(to);
   const receive = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     move("received", new FormData(event.currentTarget).get("amount"));
@@ -96,11 +99,12 @@ function ClaimLine({ claim }: { claim: Claim }) {
       <td><Badge tone={TONE[claim.status]}>{t(`rates.claim.${claim.status}`)}{date && claim.status !== "rejected" && <span className="ml-1"><FullDay day={date} /></span>}</Badge></td>
       <td className="num end font-semibold">{rupees(claim.received ?? claim.amount)}</td>
       <td className="num">
-        <div className="flex flex-wrap md:justify-end">
-          {claim.status === "draft" && <button type="button" className={rowButton} disabled={busy} onClick={() => move("submitted")}>{t("rates.move.submitted")}</button>}
-          {claim.status === "submitted" && <button type="button" className={rowButton} disabled={busy} onClick={() => move("approved")}>{t("rates.move.approved")}</button>}
+        <div className="flex flex-wrap gap-x-2 md:justify-end">
+          {claim.status === "draft" && <button type="button" className={rowButton} disabled={busy} onClick={() => sure("submitted")}>{t("rates.move.submitted")}</button>}
+          {claim.status === "submitted" && <button type="button" className={rowButton} disabled={busy} onClick={() => sure("approved")}>{t("rates.move.approved")}</button>}
           {claim.status === "approved" && <button type="button" className={rowButton} disabled={busy} aria-haspopup="dialog" onClick={() => setReceiving(true)}>{t("rates.move.received")}</button>}
-          {(claim.status === "submitted" || claim.status === "approved") && <button type="button" className={`${rowButton} text-danger! hover:bg-danger-50`} disabled={busy} onClick={() => move("rejected")}>{t("rates.move.rejected")}</button>}
+          {(claim.status === "submitted" || claim.status === "approved") && <button type="button" className={`${rowButton} text-danger! hover:bg-danger-50`} disabled={busy} onClick={() => sure("rejected")}>{t("rates.move.rejected")}</button>}
+          {claim.status === "draft" && <button type="button" className={`${rowButton} text-danger! hover:bg-danger-50`} disabled={busy} onClick={() => window.confirm(t("rates.removeClaimSure", { scheme: claim.scheme })) && void run(() => call(`/api/claims/${claim.id}`, { method: "DELETE" }))}>{t("rates.remove")}</button>}
         </div>
         {!receiving && <Problem text={problem} />}
         <Sheet title={t("rates.move.received")} note={`${claim.machine}, ${claim.scheme}`} open={receiving} onClose={() => setReceiving(false)}>

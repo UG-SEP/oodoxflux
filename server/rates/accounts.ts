@@ -7,7 +7,7 @@ import { AppError } from "../errors";
 import { audit } from "../scheduling/bookings";
 import type { User } from "../auth/session";
 import { indiaDay } from "@/shared/dates";
-import type { AccountEntry, AccountNews, AccountPage, OperatorAccount, SettleInput, UnpaidWork } from "@/shared/schemas/accounts";
+import type { AccountEntry, AccountNews, AccountPage, OpenWork, OperatorAccount, SettleInput, UnpaidWork } from "@/shared/schemas/accounts";
 import { markPaid, payOperator } from "./pay";
 
 // One account for each operator: the pay Dharti owes, less the farmers' cash the operator still holds.
@@ -76,7 +76,7 @@ export async function accountPage(db: Db, id: number): Promise<AccountPage> {
       UNION ALL SELECT 'paid-' || id, paid_at, 3, 'payGiven', -amount, NULL, NULL FROM operator_payout WHERE operator_id = ${id} AND paid_at IS NOT NULL
       UNION ALL SELECT 'earned-now', ${midnight(sql`${yesterday()}::date + 1`)}, 0, 'payEarned', round(${account.hours}::numeric * ${account.wage}::numeric, 2), NULL, ${account.hours}::numeric WHERE ${account.hours}::numeric > 0
     )`;
-  const [entries, [totals], work] = await Promise.all([
+  const [entries, [totals], work, open] = await Promise.all([
     rows<AccountEntry>(
       db,
       sql`${ledger} SELECT key, to_json(at) #>> '{}' AS at, kind, amount::text, sum(amount) OVER (ORDER BY at, step, key)::text AS after, farmer, hours::float8 AS hours,
@@ -98,8 +98,15 @@ export async function accountPage(db: Db, id: number): Promise<AccountPage> {
           WHERE jc.operator_id = ${id} AND jc.payout_id IS NULL AND jc.ended_at IS NOT NULL AND (jc.started_at AT TIME ZONE 'Asia/Kolkata')::date <= ${yesterday()}::date
           ORDER BY jc.started_at DESC`,
     ),
+    rows<OpenWork>(
+      db,
+      sql`SELECT b.id, to_json(jc.started_at) #>> '{}' AS at, (jc.started_at AT TIME ZONE 'Asia/Kolkata')::date::text AS day, f.full_name AS farmer
+          FROM job_card jc JOIN booking b ON b.id = jc.booking_id JOIN farmer f ON f.id = b.farmer_id
+          WHERE jc.operator_id = ${id} AND jc.payout_id IS NULL AND jc.ended_at IS NULL AND (jc.started_at AT TIME ZONE 'Asia/Kolkata')::date <= ${yesterday()}::date
+          ORDER BY jc.started_at`,
+    ),
   ]);
-  return { account: shown(account), totals: totals!, entries, work, upi: upiAccount() };
+  return { account: shown(account), totals: totals!, entries, work, open, upi: upiAccount() };
 }
 
 /** One side tells the other: pay is asked for, cash is asked for, or cash was given. Saying the same thing twice changes nothing. */

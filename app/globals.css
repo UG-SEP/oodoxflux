@@ -507,6 +507,10 @@ dialog::backdrop {
   --tint: var(--color-danger-50);
   --deep: var(--color-danger);
 }
+.stats > div[data-tone="info"] {
+  --tint: var(--color-info-50);
+  --deep: #1d4c84;
+}
 .stats > div[data-tone="good"] {
   --tint: var(--color-brand-600);
   --deep: #fff;

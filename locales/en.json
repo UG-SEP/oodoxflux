@@ -252,7 +252,8 @@
     "TOO_LONG_TO_HEAR": "The recording is longer than 30 seconds. Use a shorter one, or fill in the form.",
     "REQUEST_OF_OTHER_GROUP": "This request did not come from this group.",
     "BAD_TIME": "Choose a time in the next 7 days.",
-    "BAD_PROMISE_DAY": "Choose a day from today, up to one year ahead."
+    "BAD_PROMISE_DAY": "Choose a day from today, up to one year ahead.",
+    "LOAN_USED": "An EMI of this loan is already saved, so it cannot be removed."
   },
   "farmers": {
     "count_one": "{{count}} farmer",
@@ -1642,7 +1643,10 @@
       "until": "Works until",
       "copy": "Copy",
       "copied": "Copied",
-      "stop": "Switch off"
+      "stop": "Switch off",
+      "message": "Dharti Agri Rentals: how the business is doing. This link works until {{day}}. {{url}}",
+      "stopSure": "Switch this link off? Anyone who has it can no longer open it.",
+      "copyFailed": "The link could not be copied. Press and hold it to copy."
     },
     "errors": {
       "days": "Choose 1 to 90 days"
@@ -1653,7 +1657,21 @@
     "emiTitle": "Loan EMIs",
     "emiPaidPeriod": "Paid in this period",
     "emiOverdueLabel": "Late EMIs ({{count}})",
-    "emiSeparateNote": "Not part of the running cost above."
+    "emiSeparateNote": "Not part of the running cost above.",
+    "check": {
+      "title": "Please look at:",
+      "emi_one": "{{count}} late EMI, {{amount}}",
+      "emi_other": "{{count}} late EMIs, {{amount}}",
+      "asked_one": "{{count}} operator is waiting for your answer",
+      "asked_other": "{{count}} operators are waiting for your answer",
+      "diesel_one": "Diesel use of {{count}} machine",
+      "diesel_other": "Diesel use of {{count}} machines"
+    },
+    "onlyMoney": "Show only machines with money",
+    "emiOpen": "See the EMIs",
+    "workingNow": "Working now",
+    "idleToday_one": "{{count}} machine has not worked yet today",
+    "idleToday_other": "{{count}} machines have not worked yet today"
   },
   "accounts": {
     "requests": "Payment requests",
@@ -1668,7 +1686,6 @@
     "pay": "Pay we owe",
     "cash": "Farmers' cash they hold",
     "balance": "Result",
-    "open": "Open",
     "settled": "Settled",
     "earlier": "+ {{amount}} from before",
     "weGive": "We pay {{amount}}",
@@ -1732,7 +1749,15 @@
       "time": "{{hours}} h {{minutes}} min",
       "copy": "Weak or no signal. This is your account from {{time}}."
     },
-    "upTo": "up to {{day}}"
+    "upTo": "up to {{day}}",
+    "people_one": "{{count}} operator",
+    "people_other": "{{count}} operators",
+    "nobody": "There are no operators yet.",
+    "allSettled": "Every account is settled.",
+    "showSettled_one": "Show {{count}} settled account",
+    "showSettled_other": "Show {{count}} settled accounts",
+    "hideSettled": "Hide settled accounts",
+    "saved": "Saved. This account is settled."
   },
   "rates": {
     "sure": "Mark {{amount}} to {{name}} as paid?",
@@ -1756,7 +1781,7 @@
     "remove": "Remove",
     "stop": "Stop group price",
     "who": "For",
-    "newPrice": "New price (₹)",
+    "newPrice": "New price in ₹, {{per}}",
     "from": "Starts on",
     "oldKept": "Bookings already made keep their old price.",
     "savePrice": "Save price",
@@ -1829,8 +1854,28 @@
     "price": "Price",
     "hoursWage": "Hours and wage",
     "loanHead": "Loan",
-    "meterStuck": "Meter {{meter}} hours, stuck {{stuck}} minutes",
-    "fromUnpaid": "Show unpaid days"
+    "fromUnpaid": "Show unpaid days",
+    "tab": {
+      "prices": "Prices",
+      "pay": "Pay",
+      "loans": "EMIs, subsidies",
+      "bigha": "Bigha"
+    },
+    "nowPrice": "The price now is {{price}}.",
+    "nowNormal": "This group pays the normal price now, {{price}}.",
+    "noPrice": "No price today",
+    "stopSure": "Stop the price of {{group}}? From tomorrow they pay the normal price.",
+    "removeSure": "Remove the coming price of {{amount}}? The price before it goes on.",
+    "removeLoanSure": "Remove the loan from {{lender}}?",
+    "removeClaimSure": "Remove the claim for {{scheme}}?",
+    "sureMove": "{{machine}}: {{state}}? This cannot be taken back.",
+    "readyFor_one": "ready to pay to {{count}} operator",
+    "readyFor_other": "ready to pay to {{count}} operators",
+    "payoutsWait": "{{amount}} is worked out but not handed over yet.",
+    "meter": "Meter {{hours}} h",
+    "stuck": "stuck {{minutes}} minutes",
+    "holdsCash": "Holds {{cash}} of farmers' cash",
+    "sureCash": "{{name}} still holds {{cash}} of farmers' cash. Did you pay the full {{amount}}? To take the cash off the pay, use Operator accounts."
   },
   "reminders": {
     "title": "Reminders",
@@ -2042,7 +2087,23 @@
       "role": "Choose the work",
       "pin": "Enter 6 to 12 digits",
       "wage": "Enter the pay for an hour"
-    }
+    },
+    "locked": "One-tap demo logins are on, so nobody can be added or changed here. Turn them off to use this page.",
+    "all": "All",
+    "closedTab": "Closed",
+    "many": {
+      "owner": "Owners",
+      "staff": "Office",
+      "operator": "Operators"
+    },
+    "nobody": "Nobody here.",
+    "saveDetails": "Save",
+    "saved": "Saved.",
+    "added": "{{name}} can now sign in with {{phone}} and the PIN you chose. Tell them both.",
+    "wageNow": "A new wage also counts for hours that are not paid yet.",
+    "details": "Name, number and pay",
+    "pinHelp": "They are signed out everywhere and use the new PIN from then on.",
+    "loginTitle": "Login"
   },
   "fieldErrors": {
     "machines": "Choose a number we have, up to 3",

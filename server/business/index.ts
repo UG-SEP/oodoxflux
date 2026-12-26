@@ -71,7 +71,9 @@ export async function businessReport(db: Db, period: Period): Promise<BusinessRe
                (p.income - p.diesel_cost - coalesce(ms.repair_cost::numeric, 0) - coalesce(ex.exp_repairs::numeric, 0) - coalesce(ex.exp_other::numeric, 0))::text AS left,
                coalesce(w.days_worked, 0)::int AS "daysWorked",
                coalesce(w.meter_hours, 0)::float8 AS hours,
-               coalesce(w.jobs, 0)::int AS jobs
+               coalesce(w.jobs, 0)::int AS jobs,
+               -- On a job that is not finished: it did not sit idle, but the job counts only when it is done.
+               EXISTS (SELECT 1 FROM job_card open_job WHERE open_job.machine_id = m.id AND open_job.ended_at IS NULL AND ${within(sql`open_job.started_at`)}) AS working
         FROM machine_profit_between(${from}::date, ${to}::date) p
         JOIN machine m ON m.id = p.machine_id
         JOIN machine_type mt ON mt.id = m.machine_type_id

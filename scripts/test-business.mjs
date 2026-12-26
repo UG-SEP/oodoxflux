@@ -38,6 +38,9 @@ for (const period of ["season", "week", "today"]) {
   check(`${period}: ends today, busy days fit the period`, r.to === today && r.machines.every((m) => m.daysWorked <= r.days), [r.from, r.to]);
 }
 const season = await report("season");
+const now = await report("today");
+const open = await q("SELECT DISTINCT m.code FROM job_card jc JOIN machine m ON m.id = jc.machine_id WHERE jc.ended_at IS NULL AND (jc.started_at AT TIME ZONE 'Asia/Kolkata')::date = $1", [today]);
+check("a machine on a job right now is not called idle", now.machines.filter((m) => m.working).map((m) => m.code).sort().join() === open.map((m) => m.code).sort().join(), [now.machines.filter((m) => m.working).length, open.length]);
 const owed = await one("SELECT sum(balance_due) FILTER (WHERE balance_due > 0) AS total, count(*) FILTER (WHERE balance_due > 0)::int AS farmers FROM farmer_balance");
 check("money owed by village matches the khata", cents(season.owed.total) === cents(owed.total) && season.owed.farmers === owed.farmers, [season.owed.total, owed]);
 check("a seed drill has no income of its own", season.machines.filter((m) => m.code.startsWith("SD")).every((m) => m.pulled && cents(m.income) === 0));
@@ -53,13 +56,13 @@ const staff = await send("GET", "/api/shares");
 check("only the owner can share", staff.status === 403 && (await send("POST", "/api/shares", { days: 7 }, operatorCookie)).status === 403 && (await send("POST", "/api/shares", { days: 7 }, "")).status === 401);
 const share = (await send("POST", "/api/shares", { days: 7 }, owner)).data;
 const path = `/share/${share.token}`;
-const open = await page(path);
-check("the link opens without a login", open.status === 200 && (await report("season", "", path)).income === season.income);
+const shared = await page(path);
+check("the link opens without a login", shared.status === 200 && (await report("season", "", path)).income === season.income);
 const people = await q("SELECT full_name AS name, phone FROM farmer UNION SELECT full_name, phone FROM app_user");
 const texts = (await Promise.all(["season", "week", "today"].map((p) => page(`${path}?period=${p}`)))).map((r) => r.text).join();
 const leaked = people.filter((p) => texts.includes(p.name) || texts.includes(p.phone));
 check("it names no farmer, operator or phone number", leaked.length === 0, leaked.slice(0, 3));
-check("search engines are told to stay away", /noindex/.test(open.text));
+check("search engines are told to stay away", /noindex/.test(shared.text));
 check("a wrong link is not found", (await page(`/share/${crypto.randomUUID()}`)).status === 404 && (await page("/share/abc")).status === 404);
 check("staff cannot switch it off", (await send("DELETE", `/api/shares/${share.token}`)).status === 403);
 await send("DELETE", `/api/shares/${share.token}`, undefined, owner);

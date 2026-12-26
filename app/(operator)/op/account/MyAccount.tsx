@@ -2,8 +2,8 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useTranslation } from "react-i18next";
-import { AccountEntries, BalanceSum } from "@/components/AccountEntries";
-import { Empty, Notice, Paged, PageHeader, Tabs } from "@/components/kit";
+import { AccountEntries, BalanceSum, UnpaidJobs } from "@/components/AccountEntries";
+import { Notice, PageHeader, Tabs } from "@/components/kit";
 import { When } from "@/components/When";
 import { call } from "@/lib/api-client";
 import { ui } from "@/lib/ui";
@@ -12,7 +12,6 @@ import { useAction } from "@/lib/use-action";
 import { useUrlTab } from "@/lib/useUrlTab";
 import { dateText, timeText } from "@/shared/dates";
 import { rupees } from "@/shared/money";
-import type { UnpaidWork } from "@/shared/schemas/accounts";
 import { upiLink } from "@/shared/upi";
 import { CallOffice, next, Note, other, Problem, useProblemText } from "../parts";
 
@@ -63,28 +62,10 @@ export function MyAccount() {
           </div>
           <div className="grid min-w-0 gap-4">
             <Tabs label={t("menu.myAccount")} value={tab} onSelect={setTab} items={[{ value: "work", label: t("accounts.mine.work"), count: data.work?.length ?? 0 }, { value: "history", label: t("accounts.history") }]} />
-            {tab === "work" ? <UnpaidJobs work={data.work ?? []} /> : <AccountEntries page={data} mine />}
+            {tab === "work" ? <UnpaidJobs work={data.work ?? []} path="/op/jobs" /> : <AccountEntries page={data} mine />}
           </div>
         </div>
       )}
     </div>
-  );
-}
-
-/** The jobs the pay is for, so the operator can check the hours. */
-function UnpaidJobs({ work }: { work: UnpaidWork[] }) {
-  const { t } = useTranslation();
-  if (work.length === 0) return <Empty>{t("accounts.none")}</Empty>;
-  return (
-    <Paged rows={work} size={6}>{(page) => (
-      <ul className="divide-y divide-line border-b border-line">
-        {page.map((job) => (
-          <li key={job.id} className="flex items-start justify-between gap-3 py-3">
-            <Link href={`/op/jobs/${job.id}`} className="min-w-0 hover:underline"><span className="block font-medium">{job.farmer}</span><span className="block text-sm text-muted"><When at={job.at} /></span></Link>
-            <span className="font-semibold whitespace-nowrap">{job.minutes % 60 === 0 ? t("rates.hours", { hours: job.minutes / 60 }) : t("accounts.mine.time", { hours: Math.floor(job.minutes / 60), minutes: job.minutes % 60 })}</span>
-          </li>
-        ))}
-      </ul>
-    )}</Paged>
   );
 }

@@ -15,6 +15,7 @@ export function DieselPanel({ check }: { check: DieselCheck }) {
   const rows = [...check.machines.filter(toCheck), ...check.machines.filter((machine) => !toCheck(machine))];
   const quiet = high.length === 0 && check.close.length === 0;
   return (
+    <div id="diesel" className="min-w-0 scroll-mt-20">
     <Section title={t("diesel.title")} note={<span className="block max-w-3xl">{t("diesel.help", { fills: check.fills, percent: check.percent })}</span>}>
       {quiet && <p>{t("diesel.fine")}</p>}
       <ul className="grid gap-2 empty:hidden">
@@ -31,7 +32,7 @@ export function DieselPanel({ check }: { check: DieselCheck }) {
       </ul>
       <details className="mt-2">
         <summary className="min-h-11 py-2.5 font-medium text-brand-700">{t("diesel.all")}</summary>
-        <Paged rows={rows}>{(page) => (
+        <Paged rows={rows} size={6}>{(page) => (
           <table className="data">
             <thead>
               <tr>
@@ -63,5 +64,6 @@ export function DieselPanel({ check }: { check: DieselCheck }) {
         )}</Paged>
       </details>
     </Section>
+    </div>
   );
 }

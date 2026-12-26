@@ -12,6 +12,8 @@ export type MachineMoney = {
   pulled: boolean;
   income: string; diesel: string; repairs: string; emi: string; other: string; left: string;
   daysWorked: number; hours: number; jobs: number;
+  /** A job started in this period is still going on. */
+  working: boolean;
 };
 /** Nothing here names a farmer: the same numbers are shown on a shared link. */
 export type BusinessReport = {

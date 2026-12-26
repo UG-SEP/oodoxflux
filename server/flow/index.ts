@@ -158,7 +158,7 @@ async function money(db: Db, { from, to }: Span, filter: FlowFilter): Promise<Ma
   });
   const facts = [
     ...income.map((row) => fact(row, 0, [row.box, "billed"], `/office/khata/${row.farmerId}`)),
-    ...costs.map((row) => fact(row, 1, ["billed", row.box], row.box === "pay" ? "/owner/rates" : row.box === "repairs" ? "/office/machines" : "/owner")),
+    ...costs.map((row) => fact(row, 1, ["billed", row.box], row.box === "pay" ? "/owner/rates?show=pay" : row.box === "repairs" ? "/office/machines" : "/owner")),
   ];
   // Both sides must match: what is left goes out on the right, and a loss comes in on the left.
   const left = facts.reduce((sum, { at, value }) => sum + (at === 0 ? value : -value), 0);

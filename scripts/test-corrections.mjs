@@ -202,6 +202,13 @@ check("the bill message is there in both languages", (await q("SELECT 1 FROM mes
   check("the owner adds an operator", made.status === 200, made.data);
   check("the same number cannot have two logins", code(await add(person)) === "PHONE_USED");
   const change = (id, body, as = owner) => send("POST", `/api/people/${id}`, body, as);
+  const details = { change: "details", fullName: "Test Person Two", phone: "9777700009", wage: "110.50" };
+  check("staff cannot change a person", (await send("POST", `/api/people/${made.data.id}`, details)).status === 403);
+  check("an operator cannot be left without a wage, or take a number in use", Boolean((await change(made.data.id, { ...details, wage: undefined })).data.error.fields.wage) && code(await change(made.data.id, { ...details, phone: "9000000021" })) === "PHONE_USED");
+  await change(made.data.id, details);
+  const changed = (await send("GET", "/api/people", undefined, owner)).data.find((one) => one.id === made.data.id);
+  check("a name, number and wage can be corrected", changed.fullName === details.fullName && changed.phone === details.phone && Number(changed.wage) === 110.5 && changed.role === "operator", changed);
+  await change(made.data.id, { ...details, fullName: person.fullName, phone: person.phone });
   const cookie = await signIn(person.phone, person.pin);
   const works = async (as) => (await send("GET", `/api/jobs?date=${nextDay()}`, undefined, as)).status;
   check("they can sign in", cookie !== null && (await works(cookie)) === 200);

@@ -19,7 +19,8 @@ const loanRows = (only?: number) => sql`
   SELECT l.id, m.code AS machine, l.machine_id AS "machineId", l.lender, l.principal::text,
          l.emi_amount::text AS emi, l.ends_on::text AS "lastOn",
          next_emi.due::text AS "dueOn",
-         coalesce(next_emi.due < ${today()}::date, false) AS late
+         coalesce(next_emi.due < ${today()}::date, false) AS late,
+         NOT EXISTS (SELECT 1 FROM expense paid WHERE paid.machine_loan_id = l.id) AS untouched
   FROM machine_loan l
   JOIN machine m ON m.id = l.machine_id
   LEFT JOIN LATERAL (
@@ -139,6 +140,15 @@ export async function addLoan(tx: Tx, input: LoanInput, actor: Actor): Promise<{
   return loan!;
 }
 
+/** For a loan typed by mistake. Once an EMI is saved it stays, because that money is in the books. */
+export async function removeLoan(tx: Tx, id: number, actor: Actor): Promise<void> {
+  const [loan] = await rows(tx, sql`SELECT machine_id, lender, principal::text, emi_amount::text FROM machine_loan WHERE id = ${id} FOR UPDATE`);
+  if (!loan) throw notFound();
+  if ((await rows(tx, sql`SELECT 1 FROM expense WHERE machine_loan_id = ${id} LIMIT 1`)).length > 0) throw new AppError(409, "LOAN_USED", "An EMI of this loan is already saved, so it cannot be removed.");
+  await tx.execute(sql`DELETE FROM machine_loan WHERE id = ${id}`);
+  await audit(tx, actor, "loan.removed", "machine_loan", id, loan);
+}
+
 /** Saves the EMI as a cost of its machine, paid today, tagged with its exact due month. */
 export async function payEmi(tx: Tx, id: number, dueOn: string, actor: Actor): Promise<void> {
   if ((await rows(tx, sql`SELECT 1 FROM machine_loan WHERE id = ${id} FOR UPDATE`)).length === 0) throw notFound();
@@ -157,6 +167,15 @@ export async function addClaim(tx: Tx, input: ClaimInput, actor: Actor): Promise
   );
   await audit(tx, actor, "claim.added", "subsidy_claim", claim!.id, input);
   return claim!;
+}
+
+/** Only a draft can go. After that the claim is with the department, and it is rejected instead. */
+export async function removeClaim(tx: Tx, id: number, actor: Actor): Promise<void> {
+  const [claim] = await rows<{ status: ClaimStatus }>(tx, sql`SELECT status, machine_id, scheme_name, eligible_cost::text FROM subsidy_claim WHERE id = ${id} FOR UPDATE`);
+  if (!claim) throw notFound();
+  if (claim.status !== "draft") throw new AppError(409, "CLAIM_MOVED", "This claim is not at that step. Refresh and check.");
+  await tx.execute(sql`DELETE FROM subsidy_claim WHERE id = ${id}`);
+  await audit(tx, actor, "claim.removed", "subsidy_claim", id, claim);
 }
 
 /** What a claim must be before each step. */

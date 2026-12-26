@@ -38,4 +38,6 @@ export type AccountEntry = { key: string; at: string; kind: "payEarned" | "payGi
 export type AccountTotals = { taken: string; given: string; paid: string };
 /** One job. `minutes` is from its start to its end. */
 export type UnpaidWork = { id: number; at: string; farmer: string; minutes: number };
-export type AccountPage = { account: OperatorAccount; totals: AccountTotals; entries: AccountEntry[]; /** The work behind the hours that are not paid yet, newest first. */ work: UnpaidWork[]; /** Where an operator can send the money by UPI. */ upi: UpiAccount | null };
+/** A job from an earlier day that nobody finished. Until then the account cannot be settled. */
+export type OpenWork = { id: number; at: string; day: string; farmer: string };
+export type AccountPage = { account: OperatorAccount; totals: AccountTotals; entries: AccountEntry[]; /** The work behind the hours that are not paid yet, newest first. */ work: UnpaidWork[]; /** The jobs that hold the account up. */ open: OpenWork[]; /** Where an operator can send the money by UPI. */ upi: UpiAccount | null };

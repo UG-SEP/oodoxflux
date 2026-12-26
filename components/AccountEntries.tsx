@@ -1,9 +1,10 @@
 "use client";
+import Link from "next/link";
 import { useTranslation } from "react-i18next";
 import { ui } from "@/lib/ui";
 import { dateText } from "@/shared/dates";
 import { rupees } from "@/shared/money";
-import type { AccountPage, OperatorAccount } from "@/shared/schemas/accounts";
+import type { AccountPage, OperatorAccount, UnpaidWork } from "@/shared/schemas/accounts";
 import { Empty, Paged } from "./kit";
 import { When } from "./When";
 
@@ -80,5 +81,23 @@ export function AccountEntries({ page, mine = false }: { page: AccountPage; mine
         )}</Paged>
       )}
     </div>
+  );
+}
+
+/** The jobs the pay is for, so anyone can check the hours. `path`: where one job opens. */
+export function UnpaidJobs({ work, path }: { work: UnpaidWork[]; path: string }) {
+  const { t } = useTranslation();
+  if (work.length === 0) return <Empty>{t("accounts.none")}</Empty>;
+  return (
+    <Paged rows={work} size={6}>{(page) => (
+      <ul className="divide-y divide-line border-b border-line">
+        {page.map((job) => (
+          <li key={job.id} className="flex items-start justify-between gap-3 py-3">
+            <Link href={`${path}/${job.id}`} className="min-w-0 hover:underline"><span className="block font-medium">{job.farmer}</span><span className="block text-sm text-muted"><When at={job.at} /></span></Link>
+            <span className="font-semibold whitespace-nowrap">{job.minutes % 60 === 0 ? t("rates.hours", { hours: job.minutes / 60 }) : t("accounts.mine.time", { hours: Math.floor(job.minutes / 60), minutes: job.minutes % 60 })}</span>
+          </li>
+        ))}
+      </ul>
+    )}</Paged>
   );
 }
