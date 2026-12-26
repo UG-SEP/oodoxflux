@@ -2307,7 +2307,7 @@
     "wait_days_other": "{{count}} days",
     "speakHelp": "Say the details aloud and the form fills itself. Or just type.",
     "noteLimit": "We write down the words and fill in the form. Up to 30 seconds works best.",
-    "cannotListen": "This server cannot listen to voice notes. Play it yourself and fill in the form.",
+    "cannotListen": "Choose the voice note and play it here. Then type the details, or say them aloud.",
     "openFarmer": "Open their page",
     "isNew": "New number. The farmer is saved with this booking.",
     "where": "Field",

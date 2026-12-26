@@ -125,6 +125,9 @@ function Form({ draft, ready: inBrowser, kept: keptNow, request, work: startWork
   const [error, setError] = useState("");
   const [done, setDone] = useState<Booked | null>(null);
   const audio = useRef<HTMLInputElement>(null);
+  /** The voice note staff chose, to play beside the form. It stays on this computer unless the server can listen. */
+  const [note, setNote] = useState("");
+  useEffect(() => () => URL.revokeObjectURL(note), [note]);
   const when = useRef<HTMLElement>(null);
 
   const now = JSON.stringify({ values, farmer, channel, unit, wanted, picked, part, heard, openedAt } satisfies Draft);
@@ -409,14 +412,23 @@ function Form({ draft, ready: inBrowser, kept: keptNow, request, work: startWork
                     {DESK_CHANNELS.map((each) => <ToggleGroupItem key={each} value={each} className="border-input bg-background px-3 hover:bg-accent data-[state=on]:bg-primary data-[state=on]:text-primary-foreground pointer-coarse:h-11">{t(`desk.from.${each}`)}</ToggleGroupItem>)}
                   </ToggleGroup>
                 </div>
-                {channel === "call" && <SpeakButton name={t("desk.byVoice")} help={t("desk.speakHelp")} villages={villages} listenAt={listens ? "/api/listen" : undefined} onHeard={fillFrom} />}
-                {channel === "whatsapp_voice" && (listens ? (
-                  <label className="grid gap-1.5 text-sm">
-                    <span className="font-medium">{t("desk.chooseNote")}</span>
-                    <Input ref={audio} name="voiceNote" type="file" accept="audio/*" disabled={busy !== ""} onChange={(event) => event.target.files?.[0] && void readNote("/api/listen", event.target.files[0])} className={`max-w-sm cursor-pointer ${TALL}`} />
-                    <span role="status" className="text-muted">{t(busy === "note" ? "speak.wait" : "desk.noteLimit")}</span>
-                  </label>
-                ) : <p className="text-sm text-muted">{t("desk.cannotListen")}</p>)}
+                {channel === "whatsapp_voice" && (
+                  <div className="grid gap-2 text-sm">
+                    <label className="grid gap-1.5">
+                      <span className="font-medium">{t("desk.chooseNote")}</span>
+                      <Input ref={audio} name="voiceNote" type="file" accept="audio/*" disabled={busy !== ""} className={`max-w-sm cursor-pointer ${TALL}`}
+                        onChange={(event) => {
+                          const file = event.target.files?.[0];
+                          if (!file) return;
+                          setNote(URL.createObjectURL(file));
+                          if (listens) void readNote("/api/listen", file);
+                        }} />
+                    </label>
+                    {note && <audio controls src={note} aria-label={t("requests.voiceTitle")} className="h-10 w-full max-w-sm" />}
+                    <p role="status" className="text-muted">{t(!listens ? "desk.cannotListen" : busy === "note" ? "speak.wait" : "desk.noteLimit")}</p>
+                  </div>
+                )}
+                {(channel === "call" || (channel === "whatsapp_voice" && !listens)) && <SpeakButton key={channel} name={t("desk.byVoice")} help={t("desk.speakHelp")} villages={villages} listenAt={listens ? "/api/listen" : undefined} onHeard={fillFrom} />}
               </>
             )}
             {heard && <Notice tone="info" role="status"><span>{t("ask.heard")} <strong className="font-semibold">“{heard}”</strong> {t("desk.checkIt")}</span></Notice>}
