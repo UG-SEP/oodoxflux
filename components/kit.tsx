@@ -11,7 +11,7 @@ export function PageHeader({ title, note, back, actions, tall = false }: {
   title: ReactNode; note?: ReactNode; back?: { href: string; label: string }; actions?: ReactNode; tall?: boolean;
 }) {
   return (
-    <header className={`hero ${tall ? "tall" : ""} flex flex-wrap items-end justify-between gap-x-6 gap-y-3`}>
+    <header className={`hero ${tall ? "tall" : ""} flex flex-wrap items-start justify-between gap-x-6 gap-y-3`}>
       <div className="min-w-0 max-w-2xl">
         {back && (
           <Link href={back.href} className="mb-2 inline-flex min-h-8 pointer-coarse:min-h-11 items-center gap-1.5 text-sm font-medium text-muted">
